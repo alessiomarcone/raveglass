@@ -1,0 +1,1313 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live Beat Controls</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #050505;
+      --panel: #050505;
+      --panel-2: #101010;
+      --text: #f7f7f7;
+      --muted: #9a9a9a;
+      --line: #f7f7f7;
+      --fill: #f7f7f7;
+      --shadow: #777;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Courier New", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      image-rendering: pixelated;
+    }
+
+    main {
+      width: min(1120px, calc(100vw - 32px));
+      margin: 0 auto;
+      padding: 24px 0 40px;
+    }
+
+    header {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(28px, 4vw, 48px);
+      line-height: 0.96;
+      letter-spacing: 0;
+      text-transform: uppercase;
+    }
+
+    .sub {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .transport {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    button {
+      border: 2px solid var(--line);
+      border-radius: 0;
+      background: var(--panel-2);
+      color: var(--text);
+      min-height: 42px;
+      padding: 0 16px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      text-transform: uppercase;
+      box-shadow: 3px 3px 0 var(--shadow);
+    }
+
+    button.primary {
+      border-color: var(--line);
+      background: var(--fill);
+      color: var(--bg);
+    }
+
+    button.danger {
+      border-color: var(--line);
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    button:active {
+      transform: translate(3px, 3px);
+      box-shadow: none;
+    }
+
+    .status {
+      width: 12px;
+      height: 12px;
+      border: 1px solid var(--line);
+      border-radius: 0;
+      background: var(--line);
+      box-shadow: none;
+    }
+
+    .status.on {
+      background: var(--bg);
+      box-shadow: 0 0 0 3px var(--line);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .panel {
+      border: 2px solid var(--line);
+      border-radius: 0;
+      background: var(--panel);
+      padding: 16px;
+      box-shadow: 4px 4px 0 var(--shadow);
+    }
+
+    .wide {
+      grid-column: 1 / -1;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 130px 1fr 64px;
+      align-items: center;
+      gap: 12px;
+      min-height: 42px;
+    }
+
+    .row + .row {
+      border-top: 1px dashed var(--shadow);
+    }
+
+    .panel-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .panel-title h2 {
+      margin: 0;
+      font-size: 15px;
+      letter-spacing: 0;
+    }
+
+    .modebar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 4px;
+      border: 2px solid var(--line);
+      border-radius: 0;
+      background: var(--bg);
+    }
+
+    .segment {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 32px;
+      padding: 0 10px;
+      border-radius: 0;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .segment input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .segment:has(input:checked) {
+      color: var(--bg);
+      background: var(--fill);
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(120px, 1fr));
+      gap: 8px;
+    }
+
+    .preset {
+      min-height: 46px;
+      padding: 0 10px;
+      font-size: 13px;
+    }
+
+    .select-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    select {
+      width: 100%;
+      min-height: 40px;
+      border: 2px solid var(--line);
+      border-radius: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding: 0 10px;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    label {
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    output {
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      font-size: 14px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--fill);
+    }
+
+    .toggles {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(88px, 1fr));
+      gap: 8px;
+    }
+
+    .toggle {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 48px;
+      border: 2px solid var(--line);
+      border-radius: 0;
+      background: var(--panel-2);
+      user-select: none;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .toggle input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .toggle:has(input:checked) {
+      color: var(--bg);
+      border-color: transparent;
+      background: var(--fill);
+    }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(16, minmax(24px, 1fr));
+      gap: 6px;
+      margin-top: 12px;
+    }
+
+    .step {
+      aspect-ratio: 1;
+      border: 1px solid var(--line);
+      border-radius: 0;
+      background: var(--bg);
+      transition: background 60ms linear, transform 60ms linear;
+    }
+
+    .step.active {
+      transform: translateY(-2px);
+      background: var(--fill);
+      border-color: var(--fill);
+      box-shadow: 0 0 0 2px var(--line);
+    }
+
+    .step.hit {
+      background:
+        repeating-linear-gradient(
+          45deg,
+          var(--fill),
+          var(--fill) 3px,
+          var(--bg) 3px,
+          var(--bg) 6px
+        );
+      border-color: var(--fill);
+    }
+
+    .note {
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    code {
+      color: var(--text);
+    }
+
+    @media (max-width: 760px) {
+      header {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .transport {
+        justify-content: flex-start;
+      }
+
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .row {
+        grid-template-columns: 96px 1fr 52px;
+      }
+
+      .toggles {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .preset-grid,
+      .select-row {
+        grid-template-columns: 1fr;
+      }
+
+      .panel-title {
+        align-items: stretch;
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>Live Beat Controls</h1>
+        <p class="sub">Beat semplice con controlli live in JavaScript + Web Audio.</p>
+      </div>
+      <div class="transport">
+        <span id="status" class="status" aria-label="stato"></span>
+        <button id="start" class="primary">Play</button>
+        <button id="stop" class="danger">Stop</button>
+      </div>
+    </header>
+
+    <section class="panel wide">
+      <div class="toggles">
+        <label class="toggle"><input id="kickOn" type="checkbox" checked>Kick</label>
+        <label class="toggle"><input id="hatOn" type="checkbox" checked>Hat</label>
+        <label class="toggle"><input id="snareOn" type="checkbox" checked>Snare</label>
+        <label class="toggle"><input id="bassOn" type="checkbox" checked>Bass</label>
+        <label class="toggle"><input id="glitchOn" type="checkbox">Glitch</label>
+        <label class="toggle"><input id="textureOn" type="checkbox">Texture</label>
+      </div>
+      <div id="steps" class="steps" aria-label="sequencer"></div>
+      <p class="note">Muovi gli slider mentre suona: il sequencer legge i valori a ogni step, quindi non serve riavviare.</p>
+    </section>
+
+    <div class="grid">
+      <section class="panel wide">
+        <div class="panel-title">
+          <h2>Macro palette</h2>
+        </div>
+        <div class="preset-grid">
+          <button class="preset" data-preset="rave">Rave glass</button>
+          <button class="preset" data-preset="cellular">Cellular pulse</button>
+          <button class="preset" data-preset="idm">IDM fracture</button>
+          <button class="preset" data-preset="tape">Tape memory</button>
+          <button class="preset" data-preset="sample">Sample punch</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-title">
+          <h2>Clock</h2>
+        </div>
+        <div class="row">
+          <label for="bpm">BPM</label>
+          <input id="bpm" type="range" min="80" max="180" value="124">
+          <output for="bpm">124</output>
+        </div>
+        <div class="row">
+          <label for="swing">Swing</label>
+          <input id="swing" type="range" min="0" max="48" value="10">
+          <output for="swing">10%</output>
+        </div>
+        <div class="row">
+          <label for="drive">Drive</label>
+          <input id="drive" type="range" min="0" max="100" value="25">
+          <output for="drive">25%</output>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-title">
+          <h2>Strumenti</h2>
+          <div class="modebar" aria-label="modalita controllo strumenti">
+            <label class="segment">
+              <input type="radio" name="controlMode" value="volume" checked>
+              Volume
+            </label>
+            <label class="segment">
+              <input type="radio" name="controlMode" value="probability">
+              Prob
+            </label>
+          </div>
+        </div>
+        <div class="row">
+          <label for="kick">Kick</label>
+          <input id="kick" class="instrument-control" data-instrument="kick" type="range" min="0" max="100" value="88">
+          <output for="kick">88%</output>
+        </div>
+        <div class="row">
+          <label for="hat">Hat</label>
+          <input id="hat" class="instrument-control" data-instrument="hat" type="range" min="0" max="100" value="54">
+          <output for="hat">54%</output>
+        </div>
+        <div class="row">
+          <label for="snare">Snare</label>
+          <input id="snare" class="instrument-control" data-instrument="snare" type="range" min="0" max="100" value="64">
+          <output for="snare">64%</output>
+        </div>
+        <div class="row">
+          <label for="bass">Bass</label>
+          <input id="bass" class="instrument-control" data-instrument="bass" type="range" min="0" max="100" value="58">
+          <output for="bass">58%</output>
+        </div>
+        <div class="row">
+          <label for="glitch">Glitch</label>
+          <input id="glitch" class="instrument-control" data-instrument="glitch" type="range" min="0" max="100" value="25">
+          <output for="glitch">25%</output>
+        </div>
+        <div class="row">
+          <label for="texture">Texture</label>
+          <input id="texture" class="instrument-control" data-instrument="texture" type="range" min="0" max="100" value="38">
+          <output for="texture">38%</output>
+        </div>
+      </section>
+
+      <section class="panel wide">
+        <div class="panel-title">
+          <h2>Automazione</h2>
+        </div>
+        <div class="select-row">
+          <select id="autoTarget" aria-label="strumento automazione">
+            <option value="kick">Kick</option>
+            <option value="hat">Hat</option>
+            <option value="snare">Snare</option>
+            <option value="bass">Bass</option>
+            <option value="glitch">Glitch</option>
+            <option value="texture">Texture</option>
+          </select>
+          <select id="autoDestination" aria-label="destinazione automazione">
+            <option value="volume">Volume</option>
+            <option value="probability">Probabilita</option>
+            <option value="both">Volume + Prob</option>
+          </select>
+          <select id="autoWave" aria-label="onda automazione">
+            <option value="off">Off</option>
+            <option value="sine">Sine</option>
+            <option value="triangle">Triangle</option>
+            <option value="square">Square</option>
+            <option value="saw">Saw</option>
+            <option value="random">Random</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="autoSpeed">Speed</label>
+          <input id="autoSpeed" type="range" min="1" max="32" value="8">
+          <output for="autoSpeed">8</output>
+        </div>
+        <div class="row">
+          <label for="autoDepth">Depth</label>
+          <input id="autoDepth" type="range" min="0" max="100" value="0">
+          <output for="autoDepth">0%</output>
+        </div>
+        <div class="row">
+          <label for="autoChance">Chance</label>
+          <input id="autoChance" type="range" min="0" max="100" value="100">
+          <output for="autoChance">100%</output>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-title">
+          <h2>Tono</h2>
+        </div>
+        <div class="row">
+          <label for="bassNote">Note</label>
+          <input id="bassNote" type="range" min="36" max="55" value="40">
+          <output for="bassNote">E2</output>
+        </div>
+        <div class="row">
+          <label for="filter">Filter</label>
+          <input id="filter" type="range" min="200" max="9000" value="1800">
+          <output for="filter">1800</output>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-title">
+          <h2>Sound design</h2>
+        </div>
+        <div class="row">
+          <label for="grain">Granular</label>
+          <input id="grain" type="range" min="0" max="100" value="32">
+          <output for="grain">32%</output>
+        </div>
+        <div class="row">
+          <label for="chaos">Chaos</label>
+          <input id="chaos" type="range" min="0" max="100" value="18">
+          <output for="chaos">18%</output>
+        </div>
+        <div class="row">
+          <label for="delay">Delay</label>
+          <input id="delay" type="range" min="0" max="100" value="12">
+          <output for="delay">12%</output>
+        </div>
+        <div class="row">
+          <label for="brightness">Bright</label>
+          <input id="brightness" type="range" min="1000" max="12000" value="6500">
+          <output for="brightness">6500</output>
+        </div>
+        <div class="row">
+          <label for="fold">Fold</label>
+          <input id="fold" type="range" min="0" max="100" value="22">
+          <output for="fold">22%</output>
+        </div>
+        <div class="row">
+          <label for="autechre">Autechre</label>
+          <input id="autechre" type="range" min="0" max="100" value="26">
+          <output for="autechre">26%</output>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    // Questo e' il punto chiave rispetto a Sonic Pi:
+    // i controlli HTML sono sempre disponibili mentre il clock audio gira.
+    // Ogni step legge i valori correnti dagli slider, quindi puoi cambiare
+    // BPM, volumi e timbri senza premere stop/play.
+    const ui = {};
+    const ids = [
+      "bpm", "swing", "drive", "kick", "hat", "snare", "bass", "glitch",
+      "texture", "bassNote", "filter", "grain", "chaos", "delay",
+      "brightness", "fold", "autechre", "autoSpeed", "autoDepth",
+      "autoChance", "kickOn", "hatOn", "snareOn", "bassOn", "glitchOn",
+      "textureOn"
+    ];
+
+    ids.forEach((id) => {
+      ui[id] = document.getElementById(id);
+    });
+
+    const statusLight = document.getElementById("status");
+    const startButton = document.getElementById("start");
+    const stopButton = document.getElementById("stop");
+    const stepsEl = document.getElementById("steps");
+    const stepEls = Array.from({ length: 16 }, () => {
+      const el = document.createElement("div");
+      el.className = "step";
+      stepsEl.appendChild(el);
+      return el;
+    });
+
+    let audio;
+    let master;
+    let shaper;
+    let delay;
+    let delayGain;
+    let timer = null;
+    let step = 0;
+    let totalSteps = 0;
+    let nextTime = 0;
+    let currentPalette = "custom";
+
+    const noteNames = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+    const instruments = ["kick", "hat", "snare", "bass", "glitch", "texture"];
+    const instrumentState = {
+      kick: { volume: 88, probability: 100 },
+      hat: { volume: 54, probability: 100 },
+      snare: { volume: 64, probability: 100 },
+      bass: { volume: 58, probability: 86 },
+      glitch: { volume: 25, probability: 35 },
+      texture: { volume: 38, probability: 45 }
+    };
+    const automationState = {
+      kick: { destination: "volume", wave: "off", speed: 8, depth: 0, chance: 100 },
+      hat: { destination: "volume", wave: "off", speed: 8, depth: 0, chance: 100 },
+      snare: { destination: "volume", wave: "off", speed: 8, depth: 0, chance: 100 },
+      bass: { destination: "probability", wave: "sine", speed: 8, depth: 0, chance: 100 },
+      glitch: { destination: "probability", wave: "random", speed: 8, depth: 0, chance: 100 },
+      texture: { destination: "both", wave: "triangle", speed: 16, depth: 0, chance: 100 }
+    };
+
+    function slider(id) {
+      return Number(ui[id].value);
+    }
+
+    function checked(id) {
+      return ui[id].checked;
+    }
+
+    function percent(id) {
+      return slider(id) / 100;
+    }
+
+    function controlMode() {
+      return document.querySelector("input[name='controlMode']:checked").value;
+    }
+
+    function clamp(value, min, max) {
+      return Math.min(max, Math.max(min, value));
+    }
+
+    function autoTarget() {
+      return document.getElementById("autoTarget").value;
+    }
+
+    function autoAmount(id) {
+      const automation = automationState[id];
+
+      if (automation.wave === "off" || automation.depth <= 0) {
+        return 1;
+      }
+
+      if (Math.random() > automation.chance / 100) {
+        return 1;
+      }
+
+      const phase = ((totalSteps % automation.speed) / automation.speed + 1) % 1;
+      let wave = 1;
+
+      if (automation.wave === "sine") {
+        wave = 0.5 + Math.sin(phase * Math.PI * 2) * 0.5;
+      } else if (automation.wave === "triangle") {
+        wave = 1 - Math.abs(phase * 2 - 1);
+      } else if (automation.wave === "square") {
+        wave = phase < 0.5 ? 1 : 0;
+      } else if (automation.wave === "saw") {
+        wave = phase;
+      } else if (automation.wave === "random") {
+        wave = Math.random();
+      }
+
+      const depth = automation.depth / 100;
+      return (1 - depth) + wave * depth;
+    }
+
+    function autoApplies(id, destination) {
+      const target = automationState[id].destination;
+      return target === destination || target === "both";
+    }
+
+    function instrumentVolume(id) {
+      let value = instrumentState[id].volume / 100;
+
+      if (autoApplies(id, "volume")) {
+        value *= autoAmount(id);
+      }
+
+      return clamp(value, 0, 1.25);
+    }
+
+    function instrumentProbability(id) {
+      let value = instrumentState[id].probability / 100;
+
+      if (autoApplies(id, "probability")) {
+        value *= autoAmount(id);
+      }
+
+      return clamp(value, 0, 1);
+    }
+
+    function maybe(id) {
+      return Math.random() < instrumentProbability(id);
+    }
+
+    function syncInstrumentSlidersFromMode() {
+      const mode = controlMode();
+      document.querySelectorAll(".instrument-control").forEach((input) => {
+        const instrument = input.dataset.instrument;
+        input.value = instrumentState[instrument][mode];
+      });
+      updateOutputs();
+    }
+
+    function syncAutomationControlsFromTarget() {
+      const automation = automationState[autoTarget()];
+
+      document.getElementById("autoDestination").value = automation.destination;
+      document.getElementById("autoWave").value = automation.wave;
+      ui.autoSpeed.value = automation.speed;
+      ui.autoDepth.value = automation.depth;
+      ui.autoChance.value = automation.chance;
+      updateOutputs();
+    }
+
+    function writeAutomationFromControls() {
+      automationState[autoTarget()] = {
+        destination: document.getElementById("autoDestination").value,
+        wave: document.getElementById("autoWave").value,
+        speed: slider("autoSpeed"),
+        depth: slider("autoDepth"),
+        chance: slider("autoChance")
+      };
+      updateOutputs();
+    }
+
+    function midiToHz(midi) {
+      return 440 * Math.pow(2, (midi - 69) / 12);
+    }
+
+    function midiName(midi) {
+      const name = noteNames[midi % 12];
+      const octave = Math.floor(midi / 12) - 1;
+      return `${name}${octave}`;
+    }
+
+    function distortionCurve(amount) {
+      const samples = 1024;
+      const curve = new Float32Array(samples);
+      const k = Math.max(0.01, amount);
+
+      for (let i = 0; i < samples; i += 1) {
+        const x = (i * 2) / samples - 1;
+        const folded = Math.sin(x * (1 + percent("fold") * 7) * Math.PI);
+        curve[i] = ((3 + k) * folded * 20 * Math.PI / 180) / (Math.PI + k * Math.abs(folded));
+      }
+
+      return curve;
+    }
+
+    function updateOutputs() {
+      document.querySelector("output[for='bpm']").textContent = slider("bpm");
+      document.querySelector("output[for='swing']").textContent = `${slider("swing")}%`;
+      document.querySelector("output[for='drive']").textContent = `${slider("drive")}%`;
+      instruments.forEach((instrument) => {
+        document.querySelector(`output[for='${instrument}']`).textContent = `${instrumentState[instrument][controlMode()]}%`;
+      });
+      document.querySelector("output[for='bassNote']").textContent = midiName(slider("bassNote"));
+      document.querySelector("output[for='filter']").textContent = slider("filter");
+      document.querySelector("output[for='grain']").textContent = `${slider("grain")}%`;
+      document.querySelector("output[for='chaos']").textContent = `${slider("chaos")}%`;
+      document.querySelector("output[for='delay']").textContent = `${slider("delay")}%`;
+      document.querySelector("output[for='brightness']").textContent = slider("brightness");
+      document.querySelector("output[for='fold']").textContent = `${slider("fold")}%`;
+      document.querySelector("output[for='autechre']").textContent = `${slider("autechre")}%`;
+      document.querySelector("output[for='autoSpeed']").textContent = slider("autoSpeed");
+      document.querySelector("output[for='autoDepth']").textContent = `${slider("autoDepth")}%`;
+      document.querySelector("output[for='autoChance']").textContent = `${slider("autoChance")}%`;
+
+      if (delayGain) {
+        delayGain.gain.value = percent("delay") * 0.42;
+      }
+
+      if (shaper) {
+        shaper.curve = distortionCurve(30 + slider("drive") * 4 + slider("fold") * 6);
+      }
+    }
+
+    ids.forEach((id) => ui[id].addEventListener("input", updateOutputs));
+    document.querySelectorAll(".instrument-control").forEach((input) => {
+      input.addEventListener("input", () => {
+        instrumentState[input.dataset.instrument][controlMode()] = Number(input.value);
+        updateOutputs();
+      });
+    });
+    document.querySelectorAll("input[name='controlMode']").forEach((input) => {
+      input.addEventListener("input", syncInstrumentSlidersFromMode);
+    });
+    document.getElementById("autoTarget").addEventListener("input", syncAutomationControlsFromTarget);
+    document.getElementById("autoDestination").addEventListener("input", writeAutomationFromControls);
+    document.getElementById("autoWave").addEventListener("input", writeAutomationFromControls);
+    ui.autoSpeed.addEventListener("input", writeAutomationFromControls);
+    ui.autoDepth.addEventListener("input", writeAutomationFromControls);
+    ui.autoChance.addEventListener("input", writeAutomationFromControls);
+    document.querySelectorAll(".preset").forEach((button) => {
+      button.addEventListener("click", () => applyPreset(button.dataset.preset));
+    });
+    updateOutputs();
+
+    function setSlider(id, value) {
+      ui[id].value = value;
+    }
+
+    function setToggle(id, value) {
+      ui[id].checked = value;
+    }
+
+    function setInstrument(id, volume, probability) {
+      instrumentState[id].volume = volume;
+      instrumentState[id].probability = probability;
+    }
+
+    function setAutomation(id, destination, wave, speed, depth, chance) {
+      automationState[id] = { destination, wave, speed, depth, chance };
+    }
+
+    function applyPreset(name) {
+      currentPalette = name;
+
+      if (name === "rave") {
+        setSlider("bpm", 146);
+        setSlider("swing", 4);
+        setSlider("drive", 38);
+        setSlider("bassNote", 42);
+        setSlider("filter", 2600);
+        setSlider("grain", 26);
+        setSlider("chaos", 22);
+        setSlider("delay", 34);
+        setSlider("brightness", 9800);
+        setSlider("fold", 42);
+        setSlider("autechre", 28);
+        setInstrument("kick", 92, 100);
+        setInstrument("hat", 62, 96);
+        setInstrument("snare", 58, 78);
+        setInstrument("bass", 62, 88);
+        setInstrument("glitch", 22, 28);
+        setInstrument("texture", 58, 72);
+        setToggle("glitchOn", true);
+        setToggle("textureOn", true);
+        setAutomation("texture", "volume", "sine", 16, 76, 100);
+        setAutomation("bass", "probability", "square", 8, 35, 100);
+      } else if (name === "cellular") {
+        setSlider("bpm", 132);
+        setSlider("swing", 9);
+        setSlider("drive", 20);
+        setSlider("bassNote", 40);
+        setSlider("filter", 4200);
+        setSlider("grain", 44);
+        setSlider("chaos", 18);
+        setSlider("delay", 42);
+        setSlider("brightness", 7600);
+        setSlider("fold", 18);
+        setSlider("autechre", 40);
+        setInstrument("kick", 72, 76);
+        setInstrument("hat", 42, 74);
+        setInstrument("snare", 38, 42);
+        setInstrument("bass", 44, 62);
+        setInstrument("glitch", 30, 36);
+        setInstrument("texture", 62, 88);
+        setToggle("glitchOn", true);
+        setToggle("textureOn", true);
+        setAutomation("texture", "both", "triangle", 12, 64, 100);
+        setAutomation("bass", "probability", "saw", 16, 52, 100);
+      } else if (name === "idm") {
+        setSlider("bpm", 154);
+        setSlider("swing", 18);
+        setSlider("drive", 56);
+        setSlider("bassNote", 37);
+        setSlider("filter", 3100);
+        setSlider("grain", 84);
+        setSlider("chaos", 78);
+        setSlider("delay", 24);
+        setSlider("brightness", 8800);
+        setSlider("fold", 70);
+        setSlider("autechre", 86);
+        setInstrument("kick", 84, 82);
+        setInstrument("hat", 48, 58);
+        setInstrument("snare", 54, 44);
+        setInstrument("bass", 64, 64);
+        setInstrument("glitch", 58, 82);
+        setInstrument("texture", 70, 90);
+        setToggle("glitchOn", true);
+        setToggle("textureOn", true);
+        setAutomation("glitch", "both", "random", 4, 90, 100);
+        setAutomation("texture", "probability", "square", 7, 72, 90);
+        setAutomation("bass", "volume", "triangle", 5, 58, 80);
+      } else if (name === "tape") {
+        setSlider("bpm", 94);
+        setSlider("swing", 24);
+        setSlider("drive", 18);
+        setSlider("bassNote", 36);
+        setSlider("filter", 1300);
+        setSlider("grain", 62);
+        setSlider("chaos", 34);
+        setSlider("delay", 48);
+        setSlider("brightness", 3100);
+        setSlider("fold", 12);
+        setSlider("autechre", 24);
+        setInstrument("kick", 68, 72);
+        setInstrument("hat", 28, 38);
+        setInstrument("snare", 42, 52);
+        setInstrument("bass", 38, 56);
+        setInstrument("glitch", 18, 20);
+        setInstrument("texture", 72, 92);
+        setToggle("glitchOn", false);
+        setToggle("textureOn", true);
+        setAutomation("texture", "volume", "sine", 32, 66, 100);
+        setAutomation("hat", "probability", "random", 8, 55, 60);
+      } else if (name === "sample") {
+        setSlider("bpm", 88);
+        setSlider("swing", 16);
+        setSlider("drive", 64);
+        setSlider("bassNote", 39);
+        setSlider("filter", 2100);
+        setSlider("grain", 34);
+        setSlider("chaos", 42);
+        setSlider("delay", 18);
+        setSlider("brightness", 5200);
+        setSlider("fold", 56);
+        setSlider("autechre", 34);
+        setInstrument("kick", 96, 92);
+        setInstrument("hat", 38, 48);
+        setInstrument("snare", 82, 86);
+        setInstrument("bass", 72, 72);
+        setInstrument("glitch", 44, 62);
+        setInstrument("texture", 34, 36);
+        setToggle("glitchOn", true);
+        setToggle("textureOn", true);
+        setAutomation("glitch", "volume", "square", 4, 72, 100);
+        setAutomation("snare", "probability", "sine", 16, 34, 100);
+      }
+
+      syncInstrumentSlidersFromMode();
+      syncAutomationControlsFromTarget();
+      updateOutputs();
+    }
+
+    function makeAudio() {
+      if (audio) return;
+
+      audio = new AudioContext();
+      master = audio.createGain();
+      master.gain.value = 0.85;
+
+      shaper = audio.createWaveShaper();
+      shaper.oversample = "4x";
+      shaper.curve = distortionCurve(30 + slider("drive") * 4 + slider("fold") * 6);
+
+      delay = audio.createDelay(0.8);
+      delay.delayTime.value = 0.18;
+
+      const feedback = audio.createGain();
+      feedback.gain.value = 0.34;
+
+      delayGain = audio.createGain();
+      delayGain.gain.value = percent("delay") * 0.42;
+
+      delay.connect(feedback);
+      feedback.connect(delay);
+      delay.connect(delayGain);
+      delayGain.connect(master);
+      master.connect(shaper);
+      shaper.connect(audio.destination);
+    }
+
+    function envGain(time, peak, attack, decay) {
+      const gain = audio.createGain();
+      gain.gain.setValueAtTime(0.0001, time);
+      gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, peak), time + attack);
+      gain.gain.exponentialRampToValueAtTime(0.0001, time + attack + decay);
+      return gain;
+    }
+
+    function hitKick(time) {
+      const osc = audio.createOscillator();
+      const amp = envGain(time, 1.15 * instrumentVolume("kick"), 0.006, 0.23);
+      const chaosPitch = 1 + (Math.random() - 0.5) * percent("chaos") * 0.18;
+
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(150 * chaosPitch, time);
+      osc.frequency.exponentialRampToValueAtTime(42, time + 0.16);
+      osc.connect(amp);
+      amp.connect(master);
+
+      osc.start(time);
+      osc.stop(time + 0.28);
+    }
+
+    function hitHat(time) {
+      const noise = audio.createBufferSource();
+      const buffer = audio.createBuffer(1, audio.sampleRate * 0.06, audio.sampleRate);
+      const data = buffer.getChannelData(0);
+
+      for (let i = 0; i < data.length; i += 1) {
+        data[i] = Math.random() * 2 - 1;
+      }
+
+      const filter = audio.createBiquadFilter();
+      const amp = envGain(time, 0.42 * instrumentVolume("hat"), 0.002, 0.035 + percent("grain") * 0.035);
+
+      filter.type = "highpass";
+      filter.frequency.value = slider("brightness") + Math.random() * percent("chaos") * 3000;
+      noise.buffer = buffer;
+      noise.connect(filter);
+      filter.connect(amp);
+      amp.connect(master);
+
+      noise.start(time);
+      noise.stop(time + 0.07);
+    }
+
+    function hitSnare(time) {
+      const noise = audio.createBufferSource();
+      const buffer = audio.createBuffer(1, audio.sampleRate * 0.18, audio.sampleRate);
+      const data = buffer.getChannelData(0);
+
+      for (let i = 0; i < data.length; i += 1) {
+        data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+      }
+
+      const filter = audio.createBiquadFilter();
+      const amp = envGain(time, 0.62 * instrumentVolume("snare"), 0.004, 0.1 + percent("grain") * 0.08);
+
+      filter.type = "bandpass";
+      filter.frequency.value = 1300 + slider("brightness") * 0.12 + Math.random() * percent("chaos") * 1600;
+      filter.Q.value = 0.9 + percent("autechre") * 5;
+      noise.buffer = buffer;
+      noise.connect(filter);
+      filter.connect(amp);
+      amp.connect(master);
+      amp.connect(delay);
+
+      noise.start(time);
+      noise.stop(time + 0.18);
+    }
+
+    function hitBass(time, accent = 1) {
+      const osc = audio.createOscillator();
+      const filter = audio.createBiquadFilter();
+      const amp = envGain(time, 0.52 * instrumentVolume("bass") * accent, 0.008, 0.12 + percent("autechre") * 0.1);
+      const noteDrift = Math.round((Math.random() - 0.5) * percent("autechre") * 10);
+
+      osc.type = percent("fold") > 0.55 ? "square" : "sawtooth";
+      osc.frequency.value = midiToHz(slider("bassNote") + noteDrift);
+
+      filter.type = "lowpass";
+      filter.frequency.value = slider("filter") + Math.random() * percent("chaos") * 1400;
+      filter.Q.value = 7 + percent("drive") * 10;
+
+      osc.connect(filter);
+      filter.connect(amp);
+      amp.connect(master);
+      amp.connect(delay);
+
+      osc.start(time);
+      osc.stop(time + 0.2);
+    }
+
+    function hitGlitch(time) {
+      const osc = audio.createOscillator();
+      const amp = envGain(time, (0.2 + percent("chaos") * 0.55) * instrumentVolume("glitch"), 0.001, 0.02 + percent("grain") * 0.05);
+      const filter = audio.createBiquadFilter();
+
+      osc.type = Math.random() > 0.5 ? "square" : "triangle";
+      osc.frequency.value = 180 + Math.random() * (4200 + slider("brightness") * 0.8);
+      filter.type = "bandpass";
+      filter.frequency.value = 500 + Math.random() * 6500;
+      filter.Q.value = 5 + percent("autechre") * 12;
+
+      osc.connect(filter);
+      filter.connect(amp);
+      amp.connect(master);
+      amp.connect(delay);
+
+      osc.start(time);
+      osc.stop(time + 0.045);
+    }
+
+    function hitTexture(time) {
+      const grainCount = 3 + Math.floor(percent("grain") * 12);
+      const chaosWindow = 0.04 + percent("chaos") * 0.18;
+
+      for (let grain = 0; grain < grainCount; grain += 1) {
+        const grainTime = time + Math.random() * chaosWindow;
+        const duration = 0.012 + Math.random() * (0.035 + percent("grain") * 0.08);
+        const noise = audio.createBufferSource();
+        const buffer = audio.createBuffer(1, Math.max(1, Math.floor(audio.sampleRate * duration)), audio.sampleRate);
+        const data = buffer.getChannelData(0);
+
+        for (let i = 0; i < data.length; i += 1) {
+          const envelope = 1 - Math.abs((i / data.length) * 2 - 1);
+          data[i] = (Math.random() * 2 - 1) * envelope;
+        }
+
+        const filter = audio.createBiquadFilter();
+        const amp = envGain(grainTime, 0.08 * instrumentVolume("texture"), 0.001, duration);
+
+        filter.type = Math.random() > 0.35 ? "bandpass" : "highpass";
+        filter.frequency.value = 300 + Math.random() * slider("brightness");
+        filter.Q.value = 2 + percent("autechre") * 18;
+
+        noise.buffer = buffer;
+        noise.playbackRate.value = 0.5 + Math.random() * (1.5 + percent("autechre") * 5);
+        noise.connect(filter);
+        filter.connect(amp);
+        amp.connect(master);
+        amp.connect(delay);
+
+        noise.start(grainTime);
+        noise.stop(grainTime + duration + 0.02);
+
+        if (Math.random() < percent("autechre") * 0.35) {
+          hitGlitch(grainTime + duration * 0.5);
+        }
+      }
+    }
+
+    function hitGlass(time) {
+      const pattern = [0, 7, 12, 19, 24, 31, 36, 43];
+      const note = slider("bassNote") + 24 + pattern[(totalSteps / 2 | 0) % pattern.length];
+      const voices = currentPalette === "rave" ? 4 : 2;
+
+      for (let voice = 0; voice < voices; voice += 1) {
+        const osc = audio.createOscillator();
+        const filter = audio.createBiquadFilter();
+        const amp = envGain(time + voice * 0.006, 0.08 * instrumentVolume("texture"), 0.002, 0.11 + percent("delay") * 0.18);
+
+        osc.type = "sawtooth";
+        osc.frequency.value = midiToHz(note + voice * 0.08);
+        filter.type = "bandpass";
+        filter.frequency.value = 1200 + slider("brightness") * 0.8;
+        filter.Q.value = 8 + percent("autechre") * 8;
+
+        osc.connect(filter);
+        filter.connect(amp);
+        amp.connect(master);
+        amp.connect(delay);
+
+        osc.start(time + voice * 0.006);
+        osc.stop(time + 0.18);
+      }
+    }
+
+    function hitTapeGhost(time) {
+      const osc = audio.createOscillator();
+      const wobble = audio.createOscillator();
+      const wobbleGain = audio.createGain();
+      const filter = audio.createBiquadFilter();
+      const amp = envGain(time, 0.1 * instrumentVolume("texture"), 0.02, 0.48);
+
+      osc.type = "triangle";
+      osc.frequency.value = midiToHz(slider("bassNote") + 12 + [0, 3, 7, 10][(totalSteps / 8 | 0) % 4]);
+      wobble.type = "sine";
+      wobble.frequency.value = 0.8 + percent("chaos") * 5;
+      wobbleGain.gain.value = 1 + percent("fold") * 12;
+      filter.type = "lowpass";
+      filter.frequency.value = 850 + slider("brightness") * 0.18;
+      filter.Q.value = 1.2;
+
+      wobble.connect(wobbleGain);
+      wobbleGain.connect(osc.frequency);
+      osc.connect(filter);
+      filter.connect(amp);
+      amp.connect(master);
+      amp.connect(delay);
+
+      wobble.start(time);
+      osc.start(time);
+      wobble.stop(time + 0.55);
+      osc.stop(time + 0.55);
+    }
+
+    function hitSamplePunch(time) {
+      const osc = audio.createOscillator();
+      const amp = envGain(time, 0.24 * instrumentVolume("glitch"), 0.001, 0.055);
+      const filter = audio.createBiquadFilter();
+
+      osc.type = "square";
+      osc.frequency.value = midiToHz(slider("bassNote") + [12, 15, 19, 22][(totalSteps / 4 | 0) % 4]);
+      filter.type = "lowpass";
+      filter.frequency.value = 900 + slider("filter") * 0.35;
+      filter.Q.value = 8;
+
+      osc.connect(filter);
+      filter.connect(amp);
+      amp.connect(master);
+      amp.connect(delay);
+
+      osc.start(time);
+      osc.stop(time + 0.08);
+    }
+
+    function paintStep(index, hit = false) {
+      stepEls.forEach((el) => el.classList.remove("active", "hit"));
+      stepEls[index].classList.add("active");
+      if (hit) stepEls[index].classList.add("hit");
+    }
+
+    function playStep(index, time) {
+      let hasHit = false;
+
+      // Pattern volutamente semplice:
+      // kick su ogni quarto, snare sul 2 e 4, hat in ottavi, basso su pattern corto.
+      if (checked("kickOn") && index % 4 === 0 && maybe("kick")) {
+        hitKick(time);
+        hasHit = true;
+      }
+
+      if (checked("hatOn") && index % 2 === 1 && maybe("hat")) {
+        hitHat(time);
+        hasHit = true;
+      }
+
+      if (checked("snareOn") && (index === 4 || index === 12) && maybe("snare")) {
+        hitSnare(time);
+        hasHit = true;
+      }
+
+      if (checked("bassOn") && [0, 3, 6, 10, 14].includes(index) && maybe("bass")) {
+        hitBass(time, index === 0 ? 1.25 : 1);
+        hasHit = true;
+      }
+
+      if (checked("glitchOn") && maybe("glitch") && Math.random() < 0.14 + percent("chaos") * 0.5) {
+        hitGlitch(time);
+        hasHit = true;
+      }
+
+      if (checked("textureOn") && [2, 5, 7, 11, 15].includes(index) && maybe("texture")) {
+        hitTexture(time);
+        hasHit = true;
+      }
+
+      if (percent("autechre") > 0.45 && Math.random() < percent("autechre") * 0.18) {
+        hitGlitch(time + Math.random() * 0.08);
+        if (checked("bassOn") && Math.random() < 0.35) {
+          hitBass(time + 0.03 + Math.random() * 0.05, 0.45);
+        }
+        hasHit = true;
+      }
+
+      if ((currentPalette === "rave" || currentPalette === "cellular") && checked("textureOn")) {
+        if ([1, 4, 6, 9, 13].includes(index) && Math.random() < instrumentProbability("texture")) {
+          hitGlass(time);
+          hasHit = true;
+        }
+      }
+
+      if (currentPalette === "tape" && checked("textureOn") && index % 8 === 0) {
+        hitTapeGhost(time);
+        hasHit = true;
+      }
+
+      if (currentPalette === "sample" && checked("glitchOn") && [3, 7, 10, 15].includes(index)) {
+        if (Math.random() < instrumentProbability("glitch")) {
+          hitSamplePunch(time);
+          hasHit = true;
+        }
+      }
+
+      window.setTimeout(() => paintStep(index, hasHit), Math.max(0, (time - audio.currentTime) * 1000));
+    }
+
+    function stepSeconds(currentStep) {
+      const base = 60 / slider("bpm") / 4;
+      const swing = percent("swing") * 0.4;
+      return currentStep % 2 === 0 ? base * (1 - swing) : base * (1 + swing);
+    }
+
+    function scheduler() {
+      while (nextTime < audio.currentTime + 0.12) {
+        playStep(step, nextTime);
+        nextTime += stepSeconds(step);
+        step = (step + 1) % 16;
+        totalSteps += 1;
+      }
+    }
+
+    async function start() {
+      makeAudio();
+      await audio.resume();
+
+      if (timer) return;
+
+      step = 0;
+      totalSteps = 0;
+      nextTime = audio.currentTime + 0.05;
+      timer = window.setInterval(scheduler, 25);
+      statusLight.classList.add("on");
+    }
+
+    function stop() {
+      if (timer) {
+        window.clearInterval(timer);
+        timer = null;
+      }
+
+      statusLight.classList.remove("on");
+      stepEls.forEach((el) => el.classList.remove("active", "hit"));
+    }
+
+    startButton.addEventListener("click", start);
+    stopButton.addEventListener("click", stop);
+  </script>
+</body>
+</html>
